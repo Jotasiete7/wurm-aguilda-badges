@@ -1,6 +1,9 @@
 import React from 'react';
+import Link from 'next/link';
+import { Trophy } from 'lucide-react';
 import { auth, signIn } from '@/auth';
 import { redirect } from 'next/navigation';
+import Header from '@/components/Header';
 import styles from './page.module.css';
 
 import { T } from '@/lib/i18n';
@@ -12,7 +15,9 @@ export default async function Home() {
   const isDev = process.env.NODE_ENV === 'development';
 
   return (
-    <div className={styles.heroContainer}>
+    <>
+      <Header />
+      <div className={styles.heroContainer}>
 
       {/* Decorative corner marks */}
 
@@ -88,7 +93,7 @@ export default async function Home() {
         <div className={styles.buttonGroup}>
           <form action={async () => {
             "use server"
-            await signIn("discord")
+            await signIn("discord", { redirectTo: '/wallet' })
           }}>
             <button type="submit" id="discord-login-btn" className={styles.discordBtn}>
               <svg className={styles.discordIcon} viewBox="0 0 127.14 96.36" fill="currentColor">
@@ -98,10 +103,15 @@ export default async function Home() {
             </button>
           </form>
 
+          <Link href="/ranking" className={styles.rankingBtn}>
+            <Trophy size={15} />
+            <T en="Explore Hall of Fame" pt="Explorar Hall da Fama" />
+          </Link>
+
           {isDev && (
             <form action={async () => {
               "use server"
-              await signIn("teste_local")
+              await signIn("teste_local", { redirectTo: '/wallet' })
             }}>
               <button type="submit" className={styles.devBtn}>
                 <T en="🧪 Test Locally" pt="🧪 Testar Localmente" />
@@ -129,6 +139,7 @@ export default async function Home() {
         <p className={styles.tagline}>no commands. no clutter. just identity.</p>
 
       </div>
-    </div>
+      </div>
+    </>
   );
 }

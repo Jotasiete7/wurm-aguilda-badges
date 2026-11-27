@@ -14,7 +14,7 @@ export default async function AdminPage() {
   const session = await auth();
   if (!session?.user?.id) redirect('/');
 
-  const { data: adminRow } = await db.from('admins').select('id').eq('discord_id', session.user.id).single();
+  const { data: adminRow } = await db.from('admins').select('id').eq('discord_id', session.user.id).maybeSingle();
   const isAdmin = !!adminRow;
   if (!isAdmin) {
     return (
@@ -28,20 +28,37 @@ export default async function AdminPage() {
     );
   }
 
-  const { data: badges } = await db.from('badges').select('*').order('created_at', { ascending: false });
-  
-  const { data: codesRaw } = await db.from('codes').select('*, badges(name)').order('created_at', { ascending: false });
-  const codes = codesRaw?.map((c: any) => ({ ...c, badge_name: c.badges?.name })) || [];
+  // Parallelize all 6 admin queries into a single round-trip
+  const [
+    { data: badges },
+    { data: codesRaw },
+    { data: badgeStatsRaw },
+    { data: allAdmins },
+    { data: allUsersRaw },
+    { data: historyRaw },
+  ] = await Promise.all([
+    db.from('badges').select('*').order('created_at', { ascending: false }),
+    db.from('codes').select('*, badges(name)').order('created_at', { ascending: false }),
+    db.from('badges').select('id, name, rarity, max_supply, user_badges(id)'),
+    db.from('admins').select('discord_id'),
+    db.from('users').select('discord_id, username, display_name, avatar, user_badges(id)').order('username'),
+    db.from('code_redemptions')
+      .select(`
+        id,
+        redeemed_at,
+        codes ( code, badges ( name ) ),
+        users ( username, display_name, avatar )
+      `)
+      .order('redeemed_at', { ascending: false })
+      .limit(50),
+  ]);
 
-  const { data: badgeStatsRaw } = await db.from('badges').select('id, name, rarity, max_supply, user_badges(id)');
+  const codes = codesRaw?.map((c: any) => ({ ...c, badge_name: c.badges?.name })) || [];
   const badgeStats = badgeStatsRaw?.map((b: any) => ({
     id: b.id, name: b.name, rarity: b.rarity, max_supply: b.max_supply, total: b.user_badges?.length || 0
   })).sort((a, b) => b.total - a.total) || [];
 
-  // Fetch all members + admin status for the Members tab
-  const { data: allAdmins } = await db.from('admins').select('discord_id');
   const adminIds = new Set((allAdmins || []).map((a: any) => a.discord_id));
-  const { data: allUsersRaw } = await db.from('users').select('discord_id, username, display_name, avatar, user_badges(id)').order('username');
   const allMembers = (allUsersRaw || []).map((u: any) => ({
     discord_id: u.discord_id,
     username: u.username,
@@ -50,17 +67,6 @@ export default async function AdminPage() {
     badge_count: u.user_badges?.length || 0,
     is_admin: adminIds.has(u.discord_id),
   }));
-
-  // Fetch redemption history
-  const { data: historyRaw } = await db.from('code_redemptions')
-    .select(`
-      id,
-      redeemed_at,
-      codes ( code, badges ( name ) ),
-      users ( username, display_name, avatar )
-    `)
-    .order('redeemed_at', { ascending: false })
-    .limit(50);
 
   const history = historyRaw?.map((h: any) => ({
     id: h.id,
@@ -253,7 +259,7 @@ export default async function AdminPage() {
               </thead>
               <tbody>
                 {codes.length === 0 ? (
-                  <tr><td colSpan={5} style={{ textAlign: 'center', opacity: 0.5 }}>Nenhum código gerado.</td></tr>
+                  <tr><td colSpan={6} style={{ textAlign: 'center', opacity: 0.5 }}>Nenhum código gerado.</td></tr>
                 ) : (
                   codes.map((c: any) => (
                     <tr key={c.id}>

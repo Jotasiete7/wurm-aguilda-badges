@@ -20,6 +20,7 @@ export interface BadgeEntry {
   source: string | null;
   owned: boolean;
   serial_number?: number;
+  total_count?: number;
   max_supply?: number | null;
 }
 
@@ -29,45 +30,40 @@ export default async function WalletPage() {
 
   const userId = session.user.id;
 
-  // 1. Fetch badges, user's badges, and profile data in parallel
-  const [{ data: badgesRaw }, { data: userBadgesRaw }, { data: dbUser }] = await Promise.all([
+  // 1. Fetch badges, all claim timestamps (for real serial_number & total_count), and profile data in parallel
+  const [{ data: badgesRaw }, { data: allClaimsRaw }, { data: dbUser }] = await Promise.all([
     db.from('badges').select('*'),
-    db.from('user_badges').select('*').eq('user_id', userId),
-    db.from('users').select('display_name, username').eq('id', userId).single(),
+    db.from('user_badges').select('id, user_id, badge_id, date_earned, source'),
+    db.from('users').select('display_name, username').eq('id', userId).maybeSingle(),
   ]);
 
-  // 2. Fetch timestamps for all user-owned badges in ONE single query (eliminates N+1 queries)
-  const ownedBadgeIds = (userBadgesRaw || []).map((u: any) => u.badge_id);
-  let claimTimestamps: { badge_id: string; created_at: string }[] = [];
-  if (ownedBadgeIds.length > 0) {
-    const { data: claims } = await db
-      .from('user_badges')
-      .select('badge_id, created_at')
-      .in('badge_id', ownedBadgeIds);
-    if (claims) {
-      claimTimestamps = claims;
-    }
+  // 2. Group claims per badge sorted chronologically by date_earned (tie-breaker: id)
+  const claimsByBadge = new Map<string, Array<{ id: string; user_id: string; date_earned: string; source: string }>>();
+  for (const c of allClaimsRaw || []) {
+    const list = claimsByBadge.get(c.badge_id) || [];
+    list.push(c);
+    claimsByBadge.set(c.badge_id, list);
+  }
+  for (const list of claimsByBadge.values()) {
+    list.sort((a, b) => {
+      const diff = new Date(a.date_earned).getTime() - new Date(b.date_earned).getTime();
+      return diff !== 0 ? diff : a.id.localeCompare(b.id);
+    });
   }
 
-  // 3. Calculate serial numbers in memory (< 1ms)
+  // 3. Build badge entries with accurate serial_number and total_count
   const badges: BadgeEntry[] = (badgesRaw || []).map((b: any) => {
-    const ub = userBadgesRaw?.find((u: any) => u.badge_id === b.id);
-    
-    let serialNumber = undefined;
-    if (ub) {
-      const ubTime = new Date(ub.created_at).getTime();
-      const count = claimTimestamps.filter(
-        (c: any) => c.badge_id === b.id && new Date(c.created_at).getTime() <= ubTime
-      ).length;
-      serialNumber = count || 1;
-    }
+    const badgeClaims = claimsByBadge.get(b.id) || [];
+    const userIdx = badgeClaims.findIndex((c) => c.user_id === userId);
+    const ub = userIdx >= 0 ? badgeClaims[userIdx] : null;
 
     return {
       ...b,
       date_earned: ub ? ub.date_earned : null,
       source: ub ? ub.source : null,
       owned: !!ub,
-      serial_number: serialNumber,
+      serial_number: ub ? userIdx + 1 : undefined,
+      total_count: badgeClaims.length,
     };
   });
 

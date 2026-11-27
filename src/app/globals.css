@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap');
-
 :root {
   /* ── Core (identical to Recipes/Ecosystem) ── */
   --bg-primary:   #050505;
@@ -20,10 +18,10 @@
   --rarity-epic:      #a855f7;
   --rarity-legendary: #d4b483;
 
-  /* Fonts */
-  --font-sans:  'Inter', system-ui, sans-serif;
-  --font-mono:  'JetBrains Mono', 'Fira Code', monospace;
-  --font-serif: 'Playfair Display', Georgia, serif;
+  /* Fonts (injected via next/font/google with instant fallback) */
+  --font-sans:  var(--font-inter), 'Inter', system-ui, sans-serif;
+  --font-mono:  var(--font-jetbrains), 'JetBrains Mono', 'Fira Code', monospace;
+  --font-serif: var(--font-playfair), 'Playfair Display', Georgia, serif;
 }
 
 /* ── Reset ── */

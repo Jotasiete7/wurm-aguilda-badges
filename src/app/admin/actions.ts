@@ -11,9 +11,42 @@ const VALID_RARITIES = ['Comum', 'Rara', 'Epica', 'Lendaria'];
 async function checkAdmin() {
   const session = await auth();
   if (!session?.user?.id) throw new Error("Unauthorized");
-  const { data: admin } = await db.from('admins').select('id').eq('discord_id', session.user.id).single();
+  const { data: admin } = await db.from('admins').select('id').eq('discord_id', session.user.id).maybeSingle();
   if (!admin) throw new Error("Forbidden");
   return session.user.id;
+}
+
+/** Uploads client-converted WebP data URL to Supabase Storage ('badges' public bucket), falling back gracefully */
+async function uploadBadgeWebpIfProvided(badgeId: string, webpDataUrl: string): Promise<string | null> {
+  if (!webpDataUrl || !webpDataUrl.startsWith('data:image/webp;base64,')) return null;
+  const base64 = webpDataUrl.split(',')[1];
+  if (!base64) return null;
+
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+
+  // Ensure public bucket exists (no-op if already created)
+  await db.storage.createBucket('badges', { public: true }).catch(() => {});
+
+  const filePath = `${badgeId}.webp`;
+  const { error: uploadErr } = await db.storage
+    .from('badges')
+    .upload(filePath, bytes, {
+      contentType: 'image/webp',
+      cacheControl: '31536000',
+      upsert: true,
+    });
+
+  if (uploadErr) {
+    console.error('[Admin Storage Upload Error]:', uploadErr);
+    throw new Error('Não foi possível salvar a imagem no Supabase Storage. Verifique a SUPABASE_SERVICE_ROLE_KEY ou use uma URL externa.');
+  }
+
+  const { data } = db.storage.from('badges').getPublicUrl(filePath);
+  return `${data.publicUrl}?v=${Date.now()}`;
 }
 
 export async function createBadge(formData: FormData) {
@@ -21,21 +54,36 @@ export async function createBadge(formData: FormData) {
 
   const name = truncate((formData.get('name') as string || '').trim(), 80);
   const description = truncate((formData.get('description') as string || '').trim(), 500);
-  const image_url = (formData.get('image_url') as string || '').trim();
+  let image_url = (formData.get('image_url') as string || '').trim();
+  const webpData = (formData.get('image_webp_data') as string || '').trim();
   const category = formData.get('category') as string;
   const rarity = formData.get('rarity') as string;
   const max_supply = formData.get('max_supply') ? parseInt(formData.get('max_supply') as string, 10) : null;
 
   if (!name) return { success: false, message: 'Nome é obrigatório.' };
-  if (!isValidImageUrl(image_url)) return { success: false, message: 'URL da imagem inválida. Use um link HTTPS direto.' };
   if (!VALID_CATEGORIES.includes(category)) return { success: false, message: 'Categoria inválida.' };
   if (!VALID_RARITIES.includes(rarity)) return { success: false, message: 'Raridade inválida.' };
 
   const id = crypto.randomUUID();
-  await db.from('badges').insert({ id, name, description, image_url, category, rarity, max_supply });
+
+  try {
+    const uploadedUrl = await uploadBadgeWebpIfProvided(id, webpData);
+    if (uploadedUrl) {
+      image_url = uploadedUrl;
+    }
+  } catch (err: any) {
+    return { success: false, message: err.message };
+  }
+
+  if (!isValidImageUrl(image_url)) return { success: false, message: 'URL da imagem inválida. Envie um arquivo ou use um link HTTPS direto.' };
+
+  const { error } = await db.from('badges').insert({ id, name, description, image_url, category, rarity, max_supply });
+  if (error) return { success: false, message: 'Erro ao criar insígnia no banco.' };
 
   revalidatePath('/admin');
-  return { success: true, message: 'Insígnia forjada com sucesso!' };
+  revalidatePath('/wallet');
+  revalidatePath('/ranking');
+  return { success: true, message: 'Insígnia forjada em WebP com sucesso!' };
 }
 
 export async function updateBadge(formData: FormData) {
@@ -44,22 +92,65 @@ export async function updateBadge(formData: FormData) {
   const id = formData.get('id') as string;
   const name = truncate((formData.get('name') as string || '').trim(), 80);
   const description = truncate((formData.get('description') as string || '').trim(), 500);
-  const image_url = (formData.get('image_url') as string || '').trim();
+  let image_url = (formData.get('image_url') as string || '').trim();
+  const webpData = (formData.get('image_webp_data') as string || '').trim();
   const category = formData.get('category') as string;
   const rarity = formData.get('rarity') as string;
   const max_supply = formData.get('max_supply') ? parseInt(formData.get('max_supply') as string, 10) : null;
 
   if (!id) return { success: false, message: 'ID inválido.' };
   if (!name) return { success: false, message: 'Nome é obrigatório.' };
-  if (!isValidImageUrl(image_url)) return { success: false, message: 'URL da imagem inválida. Use um link HTTPS direto.' };
   if (!VALID_CATEGORIES.includes(category)) return { success: false, message: 'Categoria inválida.' };
   if (!VALID_RARITIES.includes(rarity)) return { success: false, message: 'Raridade inválida.' };
+
+  try {
+    const uploadedUrl = await uploadBadgeWebpIfProvided(id, webpData);
+    if (uploadedUrl) {
+      image_url = uploadedUrl;
+    }
+  } catch (err: any) {
+    return { success: false, message: err.message };
+  }
+
+  if (!isValidImageUrl(image_url)) return { success: false, message: 'URL da imagem inválida. Use um link HTTPS direto.' };
 
   await db.from('badges').update({ name, description, image_url, category, rarity, max_supply }).eq('id', id);
 
   revalidatePath('/admin');
   revalidatePath('/wallet');
+  revalidatePath('/ranking');
   return { success: true, message: 'Insígnia atualizada com sucesso!' };
+}
+
+export async function deleteBadge(formData: FormData) {
+  await checkAdmin();
+
+  const id = (formData.get('id') as string || '').trim();
+  if (!id) return { success: false, message: 'ID inválido.' };
+
+  const { count } = await db.from('user_badges').select('id', { count: 'exact', head: true }).eq('badge_id', id);
+  if ((count || 0) > 0) {
+    return {
+      success: false,
+      message: `Esta insígnia já pertence a ${count} membro(s). Remova dos membros primeiro antes de excluí-la.`,
+    };
+  }
+
+  // Delete any unused codes referencing this badge before removing the badge
+  const { data: badgeCodes } = await db.from('codes').select('id').eq('badge_id', id);
+  if (badgeCodes && badgeCodes.length > 0) {
+    const codeIds = badgeCodes.map((c: any) => c.id);
+    await db.from('code_redemptions').delete().in('code_id', codeIds);
+    await db.from('codes').delete().eq('badge_id', id);
+  }
+
+  const { error } = await db.from('badges').delete().eq('id', id);
+  if (error) return { success: false, message: 'Erro ao excluir insígnia.' };
+
+  revalidatePath('/admin');
+  revalidatePath('/wallet');
+  revalidatePath('/ranking');
+  return { success: true, message: 'Insígnia excluída com sucesso!' };
 }
 
 export async function createCode(formData: FormData) {
@@ -106,18 +197,30 @@ export async function assignBadgeManually(formData: FormData) {
 
   if (!badge_id || !discord_id) return { success: false, message: 'Preencha todos os campos.' };
 
-  // Check user exists
-  const { data: user } = await db.from('users').select('id').eq('discord_id', discord_id).single();
-  if (!user) return { success: false, message: 'Usuário não encontrado. O membro precisa ter feito login pelo menos uma vez.' };
+  // Check user & badge in parallel
+  const [{ data: user }, { data: badge }, { data: hasBadge }] = await Promise.all([
+    db.from('users').select('id').eq('discord_id', discord_id).maybeSingle(),
+    db.from('badges').select('id, max_supply').eq('id', badge_id).maybeSingle(),
+    db.from('user_badges').select('id').eq('user_id', discord_id).eq('badge_id', badge_id).maybeSingle(),
+  ]);
 
-  // Avoid duplicates
-  const { data: hasBadge } = await db.from('user_badges').select('id').eq('user_id', discord_id).eq('badge_id', badge_id).single();
+  if (!user) return { success: false, message: 'Usuário não encontrado. O membro precisa ter feito login pelo menos uma vez.' };
+  if (!badge) return { success: false, message: 'Insígnia não encontrada.' };
   if (hasBadge) return { success: false, message: 'Este membro já possui essa insígnia.' };
+
+  if (badge.max_supply) {
+    const { count } = await db.from('user_badges').select('id', { count: 'exact', head: true }).eq('badge_id', badge_id);
+    if ((count || 0) >= badge.max_supply) {
+      return { success: false, message: `Tiragem máxima atingida (${badge.max_supply}/${badge.max_supply}).` };
+    }
+  }
 
   const id = crypto.randomUUID();
   await db.from('user_badges').insert({ id, user_id: discord_id, badge_id, source: 'manual' });
 
   revalidatePath('/admin');
+  revalidatePath('/wallet');
+  revalidatePath('/ranking');
   return { success: true, message: 'Insígnia concedida com sucesso!' };
 }
 

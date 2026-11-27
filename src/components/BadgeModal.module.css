@@ -14,22 +14,22 @@
 }
 
 /* ── Tooltip ── */
-.badgeCard[data-date-earned]:hover::after {
-  content: "Conquistada em " attr(data-date-earned);
+.badgeCard[data-tooltip]:hover::after {
+  content: attr(data-tooltip);
   position: absolute;
   top: 10px;
   left: 50%;
   transform: translateX(-50%);
-  background-color: rgba(0, 0, 0, 0.85);
+  background-color: rgba(0, 0, 0, 0.88);
   color: var(--accent);
   padding: 4px 10px;
   border-radius: 4px;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-family: var(--font-mono);
   white-space: nowrap;
   z-index: 20;
   border: 1px solid var(--accent-dim);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.55);
   pointer-events: none;
   animation: fadeIn 0.2s ease-out;
 }
@@ -58,9 +58,12 @@
 .rarity-epica::before    { background-color: var(--rarity-epic); }
 .rarity-lendaria::before { background-color: var(--rarity-legendary); }
 
-.rarity-rara:hover    { border-color: rgba(59,130,246,0.4);  box-shadow: 0 12px 30px rgba(59,130,246,0.15); }
-.rarity-epica:hover   { border-color: rgba(168,85,247,0.4);  box-shadow: 0 12px 30px rgba(168,85,247,0.15); }
-.rarity-lendaria:hover { border-color: rgba(212,180,131,0.5); box-shadow: 0 0 30px rgba(212,180,131,0.2); }
+.rarity-rara:hover    { border-color: rgba(59,130,246,0.45);  box-shadow: 0 12px 30px rgba(59,130,246,0.16); }
+.rarity-epica:hover   { border-color: rgba(168,85,247,0.45);  box-shadow: 0 12px 32px rgba(168,85,247,0.18); }
+.rarity-lendaria:hover {
+  border-color: rgba(212,180,131,0.65);
+  box-shadow: 0 12px 34px rgba(212,180,131,0.22), inset 0 0 24px rgba(212,180,131,0.04);
+}
 
 .imageContainer {
   padding: 2rem;

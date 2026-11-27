@@ -1,21 +1,35 @@
 import { headers } from 'next/headers';
 import db from './db';
 
+function extractSafeIp(headerList: Headers): string {
+  const raw =
+    headerList.get('cf-connecting-ip') ||
+    headerList.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'unknown';
+  const sanitized = raw.replace(/[^a-fA-F0-9.:]/g, '').slice(0, 45);
+  return sanitized || 'unknown';
+}
+
 /** 
  * Verifica se um usuário ou IP excedeu o limite de tentativas de resgate.
  * Limite: 5 tentativas por minuto.
  */
 export async function checkRateLimit(userId: string): Promise<{ allowed: boolean; remaining: number }> {
   const headerList = await headers();
-  const ip = headerList.get('x-forwarded-for') || 'unknown';
+  const ip = extractSafeIp(headerList);
+  const safeUserId = userId.replace(/[^a-zA-Z0-9_\-]/g, '');
   const now = new Date();
   const oneMinuteAgo = new Date(now.getTime() - 60 * 1000);
 
   // Busca tentativas recentes para este usuário OU este IP
+  const orFilter = ip !== 'unknown'
+    ? `user_id.eq.${safeUserId},ip_address.eq.${ip}`
+    : `user_id.eq.${safeUserId}`;
+
   const { data: attempts, error } = await db
     .from('security_logs')
     .select('id')
-    .or(`user_id.eq.${userId},ip_address.eq.${ip}`)
+    .or(orFilter)
     .gte('created_at', oneMinuteAgo.toISOString());
 
   if (error) {
@@ -35,7 +49,7 @@ export async function checkRateLimit(userId: string): Promise<{ allowed: boolean
 /** Registra uma tentativa de resgate (sucesso ou falha) */
 export async function logRedemptionAttempt(userId: string, code: string, success: boolean) {
   const headerList = await headers();
-  const ip = headerList.get('x-forwarded-for') || 'unknown';
+  const ip = extractSafeIp(headerList);
 
   await db.from('security_logs').insert({
     id: crypto.randomUUID(),

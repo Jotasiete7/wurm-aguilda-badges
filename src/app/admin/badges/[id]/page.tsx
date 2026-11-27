@@ -3,7 +3,8 @@ import { auth } from '@/auth';
 import { redirect, notFound } from 'next/navigation';
 import db from '@/lib/db';
 import Header from '@/components/Header';
-import { updateBadge } from '../../actions';
+import { updateBadge, deleteBadge } from '../../actions';
+import ImagePreviewInput from '../../ImagePreviewInput';
 import styles from './edit.module.css';
 
 interface Badge {
@@ -22,10 +23,10 @@ export default async function EditBadgePage({ params }: { params: Promise<{ id: 
   const session = await auth();
   if (!session?.user?.id) redirect('/');
 
-  const { data: isAdmin } = await db.from('admins').select('id').eq('discord_id', session.user.id).single();
+  const { data: isAdmin } = await db.from('admins').select('id').eq('discord_id', session.user.id).maybeSingle();
   if (!isAdmin) redirect('/wallet');
 
-  const { data: badge } = await db.from('badges').select('*').eq('id', id).single();
+  const { data: badge } = await db.from('badges').select('*').eq('id', id).maybeSingle();
   if (!badge) notFound();
 
   // Count how many users have this badge
@@ -36,6 +37,15 @@ export default async function EditBadgePage({ params }: { params: Promise<{ id: 
     formData.set('id', badge!.id);
     await updateBadge(formData);
     redirect('/admin');
+  }
+
+  async function handleDelete(formData: FormData) {
+    'use server';
+    formData.set('id', badge!.id);
+    const res = await deleteBadge(formData);
+    if (res.success) {
+      redirect('/admin');
+    }
   }
 
   return (
@@ -81,11 +91,7 @@ export default async function EditBadgePage({ params }: { params: Promise<{ id: 
                 <textarea name="description" defaultValue={badge.description || ''} className={`input ${styles.textarea}`} rows={3} />
               </div>
 
-              <div className={styles.formGroup}>
-                <label>URL da Imagem</label>
-                <input type="text" name="image_url" defaultValue={badge.image_url} className="input" required />
-                <small className={styles.hint}>Use o link direto da imagem (ex: https://i.postimg.cc/...)</small>
-              </div>
+              <ImagePreviewInput defaultValue={badge.image_url} />
 
               <div className={styles.formRow}>
                 <div className={styles.formGroup}>
@@ -119,6 +125,21 @@ export default async function EditBadgePage({ params }: { params: Promise<{ id: 
                 <button type="submit" className="btn btn-primary">Salvar Alterações</button>
               </div>
             </form>
+
+            {(count || 0) === 0 && (
+              <form action={handleDelete} style={{ marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px dashed var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Esta insígnia possui <strong>0 resgates</strong> e pode ser excluída com segurança (ideal para duplicatas).
+                </span>
+                <button
+                  type="submit"
+                  className="btn"
+                  style={{ backgroundColor: 'rgba(239,68,68,0.12)', color: '#f87171', borderColor: 'rgba(239,68,68,0.35)' }}
+                >
+                  🗑 Excluir Insígnia Vazia
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </main>

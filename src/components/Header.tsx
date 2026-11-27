@@ -1,22 +1,27 @@
 import React from 'react';
-import { Coffee } from 'lucide-react';
-import { auth, signOut } from '@/auth';
-import db from '@/lib/db';
+import { auth, signIn, signOut } from '@/auth';
 import { HeaderBridge } from './HeaderBridge';
 
 export default async function Header() {
   const session = await auth();
+  const isAdmin = Boolean(session?.user?.isAdmin);
 
-  let isAdmin = false;
-  if (session?.user?.id) {
-    const { data: adminRow } = await db.from('admins').select('id').eq('discord_id', session.user.id).single();
-    isAdmin = !!adminRow;
-  }
+  const loginAction = async () => {
+    "use server"
+    await signIn('discord', { redirectTo: '/wallet' })
+  };
 
   const logoutAction = async () => {
     "use server"
     await signOut({ redirectTo: '/' })
   };
 
-  return <HeaderBridge session={session} isAdmin={isAdmin} logoutAction={logoutAction} />;
+  return (
+    <HeaderBridge
+      session={session}
+      isAdmin={isAdmin}
+      loginAction={loginAction}
+      logoutAction={logoutAction}
+    />
+  );
 }

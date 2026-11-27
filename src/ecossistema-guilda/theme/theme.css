@@ -51,6 +51,21 @@
     box-sizing: border-box;
 }
 
+/* Scoped utility helpers used by shared ecossistema-guilda Header when Tailwind is absent */
+.ag-reset .flex { display: flex; }
+.ag-reset .flex-1 { flex: 1 1 0%; }
+.ag-reset .items-center { align-items: center; }
+.ag-reset .justify-center { justify-content: center; }
+.ag-reset .gap-2 { gap: 0.5rem; }
+.ag-reset .shrink-0 { flex-shrink: 0; }
+.ag-reset .select-none { user-select: none; -webkit-user-select: none; }
+.ag-reset .hidden { display: none; }
+
+@media (min-width: 640px) {
+    .ag-reset .sm\:inline { display: inline; }
+    .ag-reset .sm\:flex { display: flex; }
+}
+
 /* ── Common Animations ── */
 @keyframes ag-fade-in {
     from { opacity: 0; transform: translateY(-4px); }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLanguage } from '@/lib/i18n';
 import { Maximize2, X } from 'lucide-react';
 import styles from './BadgeModal.module.css';
@@ -62,7 +62,35 @@ export default function BadgeCard({ badge }: BadgeModalProps) {
     code: t('Redemption Code', 'Código de Resgate'),
     manual: t('Guild Assignment', 'Atribuição da Guilda'),
     event: t('Event', 'Evento'),
+    system: t('Guild Membership', 'Boas-vindas da Guilda'),
   };
+
+  const CATEGORY_LABELS: Record<string, string> = {
+    Evento: t('Event', 'Evento'),
+    'Ofício': t('Craft', 'Ofício'),
+    'Contribuição': t('Contribution', 'Contribuição'),
+    Combate: t('Combat', 'Combate'),
+    'Território': t('Territory', 'Território'),
+    Segredo: t('Secret', 'Segredo'),
+  };
+
+  useEffect(() => {
+    if (!isOpen && !isZoomed) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isZoomed) setIsZoomed(false);
+        else setIsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, isZoomed]);
 
   const formattedDate = badge.date_earned ? new Date(badge.date_earned).toLocaleDateString(lang === 'pt' ? 'pt-BR' : 'en-US', {
     day: '2-digit',
@@ -105,7 +133,7 @@ export default function BadgeCard({ badge }: BadgeModalProps) {
     <>
       <div
         className={`${styles.badgeCard} ${styles[`rarity-${rarityClass}`]} ${isGhost ? styles.ghostCard : ''}`}
-        data-date-earned={badge.owned ? formattedDate : undefined}
+        data-tooltip={badge.owned && badge.date_earned ? `${t('Earned on', 'Conquistada em')} ${formattedDate}` : undefined}
         onClick={() => !isGhost && setIsOpen(true)}
         role="button"
         tabIndex={isGhost ? -1 : 0}
@@ -135,7 +163,7 @@ export default function BadgeCard({ badge }: BadgeModalProps) {
         <div className={styles.badgeInfo}>
           <h3 className={styles.badgeName}>{isGhost ? '???' : badge.name}</h3>
           <div className={styles.badgeMeta}>
-            <span className={styles.badgeCategory}>{badge.category}</span>
+            <span className={styles.badgeCategory}>{CATEGORY_LABELS[badge.category] || badge.category}</span>
             <span className={`${styles.rarityTag} ${styles[`rarityTag-${rarityClass}`]} ${isGhost ? styles.ghostTag : ''}`}>
               {RARITY_LABELS[badge.rarity] || badge.rarity}
             </span>
@@ -189,7 +217,7 @@ export default function BadgeCard({ badge }: BadgeModalProps) {
               <div className={styles.modalMeta}>
                 <div className={styles.metaItem}>
                   <span className={styles.metaLabel}>{t('Category', 'Categoria')}</span>
-                  <span className={styles.metaValue}>{badge.category}</span>
+                  <span className={styles.metaValue}>{CATEGORY_LABELS[badge.category] || badge.category}</span>
                 </div>
                 <div className={styles.metaItem}>
                   <span className={styles.metaLabel}>{t('Earned on', 'Obtida em')}</span>

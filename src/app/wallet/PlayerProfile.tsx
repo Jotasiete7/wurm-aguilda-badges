@@ -5,16 +5,19 @@ import styles from './PlayerProfile.module.css';
 import type { BadgeEntry } from './page';
 import { useLanguage } from '@/lib/i18n';
 
-interface Props {
+export interface PlayerProfileProps {
   user: { name: string; discordName?: string; image: string | null; id: string };
   owned: BadgeEntry[];
   total: number;
+  isPublicView?: boolean;
 }
 
-export default function PlayerProfile({ user, owned, total }: Props) {
+export default function PlayerProfile({ user, owned, total, isPublicView = false }: PlayerProfileProps) {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
-  const progress = total > 0 ? Math.round((owned.length / total) * 100) : 0;
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const safeTotal = Math.max(total || 0, owned.length);
+  const progress = safeTotal > 0 ? Math.round((owned.length / safeTotal) * 100) : 0;
 
   const RARITIES = ['Comum', 'Rara', 'Epica', 'Lendaria'];
   const RARITY_LABELS: Record<string, string> = {
@@ -53,10 +56,16 @@ export default function PlayerProfile({ user, owned, total }: Props) {
     <div className={styles.profileCard}>
       <div className={styles.left}>
         <div className={styles.avatarWrapper}>
-          {user.image ? (
-            <img src={user.image} alt={displayName} className={styles.avatar} />
+          {user.image && !avatarFailed ? (
+            <img
+              src={user.image}
+              alt={displayName}
+              className={styles.avatar}
+              onError={() => setAvatarFailed(true)}
+              decoding="async"
+            />
           ) : (
-            <div className={styles.avatarFallback}>{displayName[0] || 'U'}</div>
+            <div className={styles.avatarFallback}>{(displayName[0] || 'U').toUpperCase()}</div>
           )}
         </div>
         <div className={styles.userInfo}>
@@ -77,7 +86,7 @@ export default function PlayerProfile({ user, owned, total }: Props) {
       <div className={styles.right}>
         <div className={styles.progressLabel}>
           <span className={styles.progressText}>{t('Collection', 'Coleção')}</span>
-          <span className={styles.progressCount}>{owned.length} / {total}</span>
+          <span className={styles.progressCount}>{owned.length} / {safeTotal}</span>
         </div>
         <div className={styles.progressTrack}>
           <div
@@ -93,7 +102,7 @@ export default function PlayerProfile({ user, owned, total }: Props) {
         <button
           onClick={handleShare}
           className={styles.shareBtn}
-          title={t('Copy link to your collection', 'Copiar link da sua coleção')}
+          title={isPublicView ? t('Copy profile link', 'Copiar link deste perfil') : t('Copy link to your collection', 'Copiar link da sua coleção')}
         >
           {copied ? (
             <>
@@ -109,7 +118,7 @@ export default function PlayerProfile({ user, owned, total }: Props) {
                 <polyline points="16 6 12 2 8 6" />
                 <line x1="12" y1="2" x2="12" y2="15" />
               </svg>
-              {t('Share collection', 'Compartilhar coleção')}
+              {isPublicView ? t('Copy profile link', 'Copiar link do perfil') : t('Share collection', 'Compartilhar coleção')}
             </>
           )}
         </button>

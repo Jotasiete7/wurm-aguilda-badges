@@ -51,7 +51,7 @@ export const useLanguage = () => {
     return context;
 };
 
-export const T: React.FC<{ en: string; pt: string }> = ({ en, pt }) => {
-    const { t } = useLanguage();
-    return <>{t(en, pt)}</>;
+export const T: React.FC<{ en: React.ReactNode; pt: React.ReactNode }> = ({ en, pt }) => {
+    const { lang } = useLanguage();
+    return <>{lang === 'en' ? en : pt}</>;
 };
