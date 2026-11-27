@@ -41,23 +41,33 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   logger: {
     error(error) {
       const cause: any = (error as any)?.cause;
-      const errMsg = `${error.name}:${error.message}:${JSON.stringify(cause || {})}`;
+      const innerErr: any = cause?.err;
+      const errType = (error as any)?.type || error.name || '';
+      const fullText = `${errType} | ${error.message || ''} | ${innerErr?.name || ''}: ${innerErr?.message || ''}`;
+
       if (!lastAuthDiagReason) {
         if (!discordClientSecret) {
           lastAuthDiagReason = 'missing_discord_secret';
-        } else if (errMsg.includes('invalid_client')) {
+        } else if (fullText.includes('invalid_client')) {
           lastAuthDiagReason = 'discord_invalid_client_secret';
-        } else if (errMsg.includes('invalid_grant')) {
-          lastAuthDiagReason = 'discord_invalid_or_expired_code';
-        } else if (errMsg.includes('InvalidCheck') || errMsg.includes('state')) {
+        } else if (fullText.includes('invalid_grant')) {
+          lastAuthDiagReason = 'discord_invalid_grant_redirect_or_code';
+        } else if (fullText.includes('iss')) {
+          lastAuthDiagReason = 'discord_iss_mismatch';
+        } else if (fullText.includes('InvalidCheck') || fullText.includes('state')) {
           lastAuthDiagReason = 'cookie_state_mismatch';
-        } else if (errMsg.includes('UntrustedHost')) {
+        } else if (fullText.includes('UntrustedHost')) {
           lastAuthDiagReason = 'untrusted_host';
         } else {
-          lastAuthDiagReason = error.name || 'unknown_auth_error';
+          const cleanDetail = (innerErr?.message || errType || 'unknown_auth_error')
+            .replace(/[^a-zA-Z0-9_:\-. ]/g, '')
+            .slice(0, 60)
+            .trim()
+            .replace(/\s+/g, '_');
+          lastAuthDiagReason = cleanDetail || 'unknown_auth_error';
         }
       }
-      console.error("[GuildaAuth Error]", lastAuthDiagReason, error.name, error.message, cause || "");
+      console.error("[GuildaAuth Error]", lastAuthDiagReason, fullText);
     },
   },
   providers: [

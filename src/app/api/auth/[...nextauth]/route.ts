@@ -22,7 +22,27 @@ async function withDiagRedirect(req: NextRequest, handler: (r: NextRequest) => P
 }
 
 export async function GET(req: NextRequest) {
-  return withDiagRedirect(req, handlers.GET);
+  let targetReq = req;
+  const url = new URL(req.url);
+  const iss = url.searchParams.get("iss");
+
+  // Discord rolled out RFC 9207 (`iss` query param on OAuth2 callbacks),
+  // while next-auth@5.0.0-beta.31 defaults Discord's issuer to "https://authjs.dev",
+  // causing oauth4webapi validateAuthResponse() to throw `unexpected "iss" parameter`.
+  // Verify `iss` is genuinely Discord's origin, then strip it before passing to Auth.js.
+  if (
+    url.pathname.endsWith("/callback/discord") &&
+    iss &&
+    (iss === "https://discord.com" || iss.startsWith("https://discord.com/"))
+  ) {
+    url.searchParams.delete("iss");
+    targetReq = new NextRequest(url.toString(), {
+      method: req.method,
+      headers: req.headers,
+    });
+  }
+
+  return withDiagRedirect(targetReq, handlers.GET);
 }
 
 export async function POST(req: NextRequest) {
