@@ -7,13 +7,42 @@ import { T } from '@/lib/i18n';
 import styles from './auth-error.module.css';
 
 interface Props {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; reason?: string }>;
 }
+
+const REASON_MESSAGES: Record<string, { pt: string; en: string }> = {
+  missing_discord_secret: {
+    pt: 'A variável AUTH_DISCORD_SECRET não está definida nas variáveis de ambiente de Produção do Cloudflare Pages.',
+    en: 'The AUTH_DISCORD_SECRET variable is missing in Cloudflare Pages Production Environment Variables.',
+  },
+  discord_invalid_client_secret: {
+    pt: 'O Discord recusou o AUTH_DISCORD_SECRET (401 invalid_client). O Client Secret no Cloudflare Pages está diferente do Secret atual no Discord Developer Portal.',
+    en: 'Discord rejected AUTH_DISCORD_SECRET (401 invalid_client). The secret in Cloudflare Pages does not match Discord Developer Portal.',
+  },
+  discord_rate_limited_429: {
+    pt: 'O IP compartilhado da Cloudflare sofreu rate-limit temporário na API do Discord (HTTP 429). Aguarde 1 minuto e tente novamente.',
+    en: 'Cloudflare shared IP hit a temporary rate-limit on Discord API (HTTP 429). Wait 1 minute and try again.',
+  },
+  discord_cloudflare_blocked_403: {
+    pt: 'A proteção do Discord bloqueou a requisição de saída (HTTP 403). Tente novamente em instantes.',
+    en: 'Discord firewall blocked the outbound request (HTTP 403). Please try again shortly.',
+  },
+  discord_invalid_grant_redirect_or_code: {
+    pt: 'Código OAuth expirado ou já utilizado (400 invalid_grant). Clique abaixo para iniciar um novo login limpo.',
+    en: 'OAuth code expired or already used (400 invalid_grant). Click below to start a fresh login.',
+  },
+  cookie_state_mismatch: {
+    pt: 'O cookie de segurança da sessão expirou ou foi bloqueado pelo navegador. Clique abaixo para tentar novamente.',
+    en: 'The session state cookie expired or was blocked by the browser. Click below to try again.',
+  },
+};
 
 export default async function AuthErrorPage({ searchParams }: Props) {
   const params = await searchParams;
   const errorCode = params?.error || 'Configuration';
+  const reasonCode = params?.reason || '';
   const isAccessDenied = errorCode === 'AccessDenied';
+  const specificDiag = reasonCode ? REASON_MESSAGES[reasonCode] : null;
 
   return (
     <div>
@@ -24,7 +53,7 @@ export default async function AuthErrorPage({ searchParams }: Props) {
             <ShieldAlert size={26} />
           </div>
 
-          <p className={styles.eyebrow}>// {errorCode}</p>
+          <p className={styles.eyebrow}>// {reasonCode || errorCode}</p>
 
           <h1 className={styles.title}>
             {isAccessDenied ? (
@@ -40,6 +69,8 @@ export default async function AuthErrorPage({ searchParams }: Props) {
                 en="You cancelled the Discord authorization prompt. Whenever you're ready, connect again to view your wallet."
                 pt="Você cancelou a autorização no Discord. Quando quiser acessar seu inventário de insígnias, basta conectar novamente."
               />
+            ) : specificDiag ? (
+              <T en={specificDiag.en} pt={specificDiag.pt} />
             ) : (
               <T
                 en="We couldn't complete the OAuth handshake with Discord. This usually happens if the login session expired, if you clicked twice, or if the server's Discord OAuth secret needs updating."

@@ -1,4 +1,4 @@
-import NextAuth, { type DefaultSession } from "next-auth"
+import NextAuth, { customFetch, type DefaultSession } from "next-auth"
 import Discord from "next-auth/providers/discord"
 import Credentials from "next-auth/providers/credentials"
 import db from "./lib/db"
@@ -14,20 +14,86 @@ declare module "next-auth" {
 
 const isDev = process.env.NODE_ENV === 'development';
 
+function cleanEnv(val?: string): string | undefined {
+  if (!val) return undefined;
+  const trimmed = val.trim().replace(/^["']+|["']+$/g, '').trim();
+  return trimmed || undefined;
+}
+
+// Holds the most recent safe diagnostic reason code on the current Edge isolate request
+let lastAuthDiagReason = '';
+export function consumeLastAuthDiagReason(): string {
+  const r = lastAuthDiagReason;
+  lastAuthDiagReason = '';
+  return r;
+}
+
+const discordClientId = cleanEnv(process.env.AUTH_DISCORD_ID || process.env.DISCORD_CLIENT_ID);
+const discordClientSecret = cleanEnv(process.env.AUTH_DISCORD_SECRET || process.env.DISCORD_CLIENT_SECRET);
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   trustHost: true,
+  secret: cleanEnv(process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET),
   pages: {
     signIn: '/',
     error: '/auth-error',
   },
   logger: {
     error(error) {
-      console.error("[GuildaAuth Error]", error.name, error.message, (error as any)?.cause || "");
+      const cause: any = (error as any)?.cause;
+      const errMsg = `${error.name}:${error.message}:${JSON.stringify(cause || {})}`;
+      if (!lastAuthDiagReason) {
+        if (!discordClientSecret) {
+          lastAuthDiagReason = 'missing_discord_secret';
+        } else if (errMsg.includes('invalid_client')) {
+          lastAuthDiagReason = 'discord_invalid_client_secret';
+        } else if (errMsg.includes('invalid_grant')) {
+          lastAuthDiagReason = 'discord_invalid_or_expired_code';
+        } else if (errMsg.includes('InvalidCheck') || errMsg.includes('state')) {
+          lastAuthDiagReason = 'cookie_state_mismatch';
+        } else if (errMsg.includes('UntrustedHost')) {
+          lastAuthDiagReason = 'untrusted_host';
+        } else {
+          lastAuthDiagReason = error.name || 'unknown_auth_error';
+        }
+      }
+      console.error("[GuildaAuth Error]", lastAuthDiagReason, error.name, error.message, cause || "");
     },
   },
   providers: [
     Discord({
+      clientId: discordClientId,
+      clientSecret: discordClientSecret,
       checks: ["state"],
+      client: {
+        token_endpoint_auth_method: "client_secret_post",
+      },
+      [customFetch]: async (input, init) => {
+        const headers = new Headers(init?.headers);
+        if (!headers.has('User-Agent')) {
+          headers.set('User-Agent', 'DiscordBot (https://wurm-aguilda-badges.pages.dev, 1.0)');
+        }
+        headers.set('Accept', 'application/json');
+
+        const res = await fetch(input, { ...init, headers });
+        if (!res.ok) {
+          const clone = res.clone();
+          const bodyText = await clone.text().catch(() => '');
+          if (res.status === 401 || bodyText.includes('invalid_client')) {
+            lastAuthDiagReason = 'discord_invalid_client_secret';
+          } else if (res.status === 429 || bodyText.includes('1015')) {
+            lastAuthDiagReason = 'discord_rate_limited_429';
+          } else if (res.status === 403 || bodyText.includes('1010')) {
+            lastAuthDiagReason = 'discord_cloudflare_blocked_403';
+          } else if (res.status === 400 && bodyText.includes('invalid_grant')) {
+            lastAuthDiagReason = 'discord_invalid_grant_redirect_or_code';
+          } else {
+            lastAuthDiagReason = `discord_http_${res.status}`;
+          }
+          console.error(`[GuildaAuth Discord HTTP ${res.status}]`, bodyText.slice(0, 300));
+        }
+        return res;
+      },
     }),
     // DEV ONLY — removed automatically in production
     ...(isDev ? [Credentials({
