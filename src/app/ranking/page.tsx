@@ -8,7 +8,7 @@ export const revalidate = 300;
 
 export default async function RankingPage() {
   const [{ count: totalBadgesCount }, { data: viewRows, error: viewError }] = await Promise.all([
-    db.from('badges').select('id', { count: 'exact', head: true }),
+    db.from('badges').select('id', { count: 'exact', head: true }).neq('id', '2145286c-dc38-4f65-9ee7-f7760ba873f0'),
     db.from('ranking_view').select('*'),
   ]);
 

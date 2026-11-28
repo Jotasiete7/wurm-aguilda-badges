@@ -40,8 +40,9 @@ export default async function PublicProfilePage({ params }: Props) {
       db.from('user_badges').select('id, user_id, badge_id, date_earned, source'),
     ]);
 
+    const cleanBadgesRaw = (badgesRaw || []).filter((b: any) => b.id !== '2145286c-dc38-4f65-9ee7-f7760ba873f0');
     user = userRow;
-    total = badgesRaw?.length || 0;
+    total = cleanBadgesRaw.length;
 
     if (user) {
       const claimsByBadge = new Map<string, Array<{ id: string; user_id: string; date_earned: string; source: string }>>();

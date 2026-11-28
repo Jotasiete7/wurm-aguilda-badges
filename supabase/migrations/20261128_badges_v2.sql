@@ -1,6 +1,11 @@
 -- Guilda Badges v2 — Performance Indexes, Ranked Views & Consolidated Wallet RPC
 -- Run once in the Supabase SQL Editor. The Next.js app includes an automatic fallback if not yet applied.
 
+-- 0. Cleanup legacy duplicate badge ('jackal Returns 2026' with 0 claims)
+DELETE FROM public.code_redemptions WHERE code_id IN (SELECT id FROM public.codes WHERE badge_id = '2145286c-dc38-4f65-9ee7-f7760ba873f0');
+DELETE FROM public.codes WHERE badge_id = '2145286c-dc38-4f65-9ee7-f7760ba873f0';
+DELETE FROM public.badges WHERE id = '2145286c-dc38-4f65-9ee7-f7760ba873f0';
+
 -- 1. Performance Indexes
 CREATE INDEX IF NOT EXISTS idx_user_badges_badge_date
   ON public.user_badges (badge_id, date_earned ASC, id ASC);

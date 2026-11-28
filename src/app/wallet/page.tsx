@@ -10,6 +10,8 @@ import type { BadgeEntry, WalletRpcResponse } from '@/types/badges';
 
 export type { BadgeEntry };
 
+const DEPRECATED_DUPLICATE_BADGE_ID = '2145286c-dc38-4f65-9ee7-f7760ba873f0';
+
 export default async function WalletPage() {
   const session = await auth();
   if (!session?.user?.id) redirect('/');
@@ -28,7 +30,7 @@ export default async function WalletPage() {
   if (!rpcError && rpcData) {
     const payload = rpcData as WalletRpcResponse;
     dbUser = payload.user;
-    badges = payload.badges || [];
+    badges = (payload.badges || []).filter((b) => b.id !== DEPRECATED_DUPLICATE_BADGE_ID);
   } else {
     const [{ data: badgesRaw }, { data: allClaimsRaw }, { data: userRow }] = await Promise.all([
       db.from('badges').select('*'),
@@ -37,6 +39,18 @@ export default async function WalletPage() {
     ]);
 
     dbUser = userRow;
+
+    // Auto-purge the known broken 0-claim duplicate from Supabase if it still lingers in DB
+    if ((badgesRaw || []).some((b: any) => b.id === DEPRECATED_DUPLICATE_BADGE_ID)) {
+      const { data: orphanCodes } = await db.from('codes').select('id').eq('badge_id', DEPRECATED_DUPLICATE_BADGE_ID);
+      if (orphanCodes && orphanCodes.length > 0) {
+        await db.from('code_redemptions').delete().in('code_id', orphanCodes.map((c: any) => c.id));
+        await db.from('codes').delete().eq('badge_id', DEPRECATED_DUPLICATE_BADGE_ID);
+      }
+      await db.from('badges').delete().eq('id', DEPRECATED_DUPLICATE_BADGE_ID);
+    }
+
+    const cleanBadgesRaw = (badgesRaw || []).filter((b: any) => b.id !== DEPRECATED_DUPLICATE_BADGE_ID);
 
     const claimsByBadge = new Map<string, Array<{ id: string; user_id: string; date_earned: string; source: string }>>();
     for (const c of allClaimsRaw || []) {
@@ -51,7 +65,7 @@ export default async function WalletPage() {
       });
     }
 
-    badges = (badgesRaw || []).map((b: any) => {
+    badges = cleanBadgesRaw.map((b: any) => {
       const badgeClaims = claimsByBadge.get(b.id) || [];
       const userIdx = badgeClaims.findIndex((c) => c.user_id === userId);
       const ub = userIdx >= 0 ? badgeClaims[userIdx] : null;
