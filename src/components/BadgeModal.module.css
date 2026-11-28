@@ -1,192 +1,249 @@
-/* ── Badge Card ── */
+/* ── Badge Card (v2 Showcase Card) ── */
 .badgeCard {
   background-color: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: 7px;
   overflow: hidden;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
   position: relative;
   cursor: pointer;
   outline: none;
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  height: 100%;
 }
+
+.badgeCard:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(212, 180, 131, 0.25);
+}
+
+/* ── Top Rarity Bar ── */
+.badgeCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: var(--border-color);
+  z-index: 2;
+}
+
+.rarity-comum::before    { background-color: var(--rarity-common); }
+.rarity-rara::before     { background-color: var(--rarity-rare); }
+.rarity-epica::before    { background-color: var(--rarity-epic); height: 2.5px; }
+.rarity-lendaria::before { background: linear-gradient(90deg, #8a7453, #f3d59b, #d4b483); height: 3px; }
+
+/* Subtle resting tint for Epic and Legendary cards so they stand out in the vault */
+.rarity-epica {
+  border-color: rgba(168, 85, 247, 0.22);
+}
+.rarity-lendaria {
+  border-color: rgba(212, 180, 131, 0.32);
+}
+
+.badgeCard:hover {
+  transform: translateY(-3px);
+}
+
+.rarity-comum:hover    { border-color: rgba(156, 163, 175, 0.4); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); }
+.rarity-rara:hover     { border-color: rgba(59, 130, 246, 0.5);  box-shadow: 0 10px 26px rgba(59, 130, 246, 0.14); }
+.rarity-epica:hover    { border-color: rgba(168, 85, 247, 0.55); box-shadow: 0 10px 28px rgba(168, 85, 247, 0.18); }
+.rarity-lendaria:hover { border-color: rgba(212, 180, 131, 0.7); box-shadow: 0 12px 32px rgba(212, 180, 131, 0.22); }
 
 /* ── Tooltip ── */
 .badgeCard[data-tooltip]:hover::after {
   content: attr(data-tooltip);
   position: absolute;
-  top: 10px;
+  top: 8px;
   left: 50%;
   transform: translateX(-50%);
-  background-color: rgba(0, 0, 0, 0.88);
+  background-color: rgba(8, 8, 8, 0.94);
   color: var(--accent);
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 4px;
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   font-family: var(--font-mono);
   white-space: nowrap;
   z-index: 20;
   border: 1px solid var(--accent-dim);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.55);
   pointer-events: none;
-  animation: fadeIn 0.2s ease-out;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translate(-50%, 4px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
-}
-
-.badgeCard::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 2px;
-  background-color: var(--border-color);
-  transition: all 0.25s ease;
-}
-
-.badgeCard:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
-}
-
-.rarity-comum::before    { background-color: var(--rarity-common); }
-.rarity-rara::before     { background-color: var(--rarity-rare); }
-.rarity-epica::before    { background-color: var(--rarity-epic); }
-.rarity-lendaria::before { background-color: var(--rarity-legendary); }
-
-.rarity-rara:hover    { border-color: rgba(59,130,246,0.45);  box-shadow: 0 12px 30px rgba(59,130,246,0.16); }
-.rarity-epica:hover   { border-color: rgba(168,85,247,0.45);  box-shadow: 0 12px 32px rgba(168,85,247,0.18); }
-.rarity-lendaria:hover {
-  border-color: rgba(212,180,131,0.65);
-  box-shadow: 0 12px 34px rgba(212,180,131,0.22), inset 0 0 24px rgba(212,180,131,0.04);
-}
-
+/* ── Showcase Image Container & Rarity Radial Backlights (Zero GPU blur cost) ── */
 .imageContainer {
-  padding: 2rem;
+  padding: 1.05rem 0.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #000;
+  background-color: #060606;
   border-bottom: 1px solid var(--border-color);
-  min-height: 168px;
+  height: 172px;
   position: relative;
 }
+
+.halo-comum {
+  background: radial-gradient(circle at 50% 52%, rgba(148, 163, 184, 0.09) 0%, #050505 72%);
+}
+.halo-rara {
+  background: radial-gradient(circle at 50% 52%, rgba(59, 130, 246, 0.14) 0%, #050505 72%);
+}
+.halo-epica {
+  background: radial-gradient(circle at 50% 52%, rgba(168, 85, 247, 0.17) 0%, #050505 74%);
+}
+.halo-lendaria {
+  background: radial-gradient(circle at 50% 52%, rgba(212, 180, 131, 0.22) 0%, rgba(212, 180, 131, 0.04) 48%, #050505 76%);
+}
+
+.badgeImage {
+  width: 144px;
+  height: 144px;
+  object-fit: contain;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.badgeCard:hover .badgeImage {
+  transform: scale(1.06);
+}
+
 .supplyLabel {
   position: absolute;
-  bottom: 0.75rem;
-  right: 0.75rem;
-  background-color: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  bottom: 0.55rem;
+  right: 0.6rem;
+  background-color: rgba(8, 8, 8, 0.88);
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 0.6rem;
   font-weight: 700;
-  padding: 0.2rem 0.4rem;
+  padding: 0.16rem 0.42rem;
   border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  letter-spacing: 0.05em;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  letter-spacing: 0.04em;
   pointer-events: none;
-  transition: all 0.25s ease;
+  transition: color 0.18s ease, border-color 0.18s ease;
 }
+
 .badgeCard:hover .supplyLabel {
   color: var(--accent);
-  border-color: rgba(212, 180, 131, 0.3);
-  background-color: rgba(0, 0, 0, 0.8);
+  border-color: rgba(212, 180, 131, 0.35);
 }
 
-.badgeImage {
-  width: 110px;
-  height: 110px;
-  object-fit: contain;
-  filter: drop-shadow(0 8px 16px rgba(0,0,0,0.5));
-  transition: transform 0.25s ease, opacity 0.2s ease;
-}
-
-.imageSkeleton {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.01) 0%,
-    rgba(212, 180, 131, 0.06) 50%,
-    rgba(255, 255, 255, 0.01) 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmerAnim 1.8s infinite ease-in-out;
-  pointer-events: none;
-}
-
-@keyframes shimmerAnim {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-.badgeCard:hover .badgeImage { transform: scale(1.08); }
-
-.badgeInfo { 
-  padding: 1rem 1.125rem; 
+/* ── Card Body & Uniform 2-Line Title ── */
+.badgeInfo {
+  padding: 0.8rem 0.95rem;
   display: flex;
   flex-direction: column;
   flex-grow: 1;
   justify-content: space-between;
+  gap: 0.55rem;
 }
 
 .badgeName {
   font-family: var(--font-serif);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 600;
-  margin-bottom: 0.5rem;
+  line-height: 1.32;
+  min-height: calc(0.92rem * 1.32 * 2);
   color: var(--text-main);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .badgeMeta {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.7rem;
+  gap: 0.4rem;
 }
 
 .badgeCategory {
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
+  font-size: 0.64rem;
   font-weight: 600;
   color: var(--text-muted);
   font-family: var(--font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ── Rarity Tags ── */
 .rarityTag {
-  padding: 0.15rem 0.5rem;
+  padding: 0.12rem 0.46rem;
   border-radius: 3px;
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   font-family: var(--font-mono);
-  background-color: rgba(107,114,128,0.15);
-  color: var(--rarity-common);
-  border: 1px solid rgba(107,114,128,0.2);
+  background-color: rgba(107, 114, 128, 0.14);
+  color: #9ca3af;
+  border: 1px solid rgba(107, 114, 128, 0.24);
+  flex-shrink: 0;
 }
 
-.rarityTag-rara     { background-color: rgba(59,130,246,0.1);  color: #60a5fa; border-color: rgba(59,130,246,0.2); }
-.rarityTag-epica    { background-color: rgba(168,85,247,0.1);  color: #c084fc; border-color: rgba(168,85,247,0.2); }
-.rarityTag-lendaria { background-color: rgba(212,180,131,0.1); color: var(--accent); border-color: rgba(212,180,131,0.25); }
+.rarityTag-rara     { background-color: rgba(59, 130, 246, 0.12);  color: #60a5fa; border-color: rgba(59, 130, 246, 0.25); }
+.rarityTag-epica    { background-color: rgba(168, 85, 247, 0.12);  color: #c084fc; border-color: rgba(168, 85, 247, 0.25); }
+.rarityTag-lendaria { background-color: rgba(212, 180, 131, 0.14); color: var(--accent); border-color: rgba(212, 180, 131, 0.32); }
+
+/* ── Ghost / Locked State (No GPU blur, vector lock seal) ── */
+.ghostCard {
+  cursor: default;
+  border-color: #1b1b1b;
+  background-color: #080808;
+}
+
+.ghostCard:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: #242424;
+}
+
+.ghostImage {
+  opacity: 0.13;
+  filter: grayscale(1) contrast(0.85);
+}
+
+.ghostCard:hover .ghostImage {
+  transform: none;
+}
+
+.lockSeal {
+  position: absolute;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background-color: rgba(12, 12, 12, 0.9);
+  border: 1px solid rgba(212, 180, 131, 0.25);
+  color: var(--accent-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+}
+
+.ghostTag {
+  background-color: transparent;
+  color: var(--text-muted);
+  border: 1px dashed var(--border-color);
+}
 
 /* ── Modal Overlay ── */
 .overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(0,0,0,0.85);
-  backdrop-filter: blur(4px);
+  background-color: rgba(0, 0, 0, 0.86);
   z-index: 100;
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: fadeOverlay 0.18s ease;
+  padding: 1rem;
+  animation: fadeOverlay 0.15s ease;
 }
 
 @keyframes fadeOverlay {
@@ -197,164 +254,147 @@
 .modal {
   background-color: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
-  width: 90%;
+  border-radius: 10px;
+  width: 100%;
   max-width: 460px;
   overflow: hidden;
   position: relative;
-  animation: slideUp 0.25s cubic-bezier(0.4,0,0.2,1);
+  animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.modal-rara    { border-color: rgba(59,130,246,0.35);  box-shadow: 0 0 40px rgba(59,130,246,0.12); }
-.modal-epica   { border-color: rgba(168,85,247,0.35);  box-shadow: 0 0 40px rgba(168,85,247,0.12); }
-.modal-lendaria{ border-color: rgba(212,180,131,0.5);  box-shadow: 0 0 50px rgba(212,180,131,0.15); }
+.modal-rara     { border-color: rgba(59, 130, 246, 0.4);  box-shadow: 0 0 40px rgba(59, 130, 246, 0.14); }
+.modal-epica    { border-color: rgba(168, 85, 247, 0.45); box-shadow: 0 0 42px rgba(168, 85, 247, 0.16); }
+.modal-lendaria { border-color: rgba(212, 180, 131, 0.55); box-shadow: 0 0 48px rgba(212, 180, 131, 0.18); }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(24px) scale(0.97); }
-  to   { opacity: 1; transform: translateY(0)    scale(1); }
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .closeBtn {
   position: absolute;
-  top: 0.875rem;
-  right: 0.875rem;
-  background: rgba(255,255,255,0.06);
+  top: 0.75rem;
+  right: 0.75rem;
+  background: rgba(15, 15, 15, 0.85);
   border: 1px solid var(--border-color);
   color: var(--text-muted);
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 0.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
-  z-index: 1;
+  transition: all 0.18s;
+  z-index: 5;
 }
-.closeBtn:hover { background: rgba(255,255,255,0.12); color: var(--text-main); border-color: var(--text-muted); }
+
+.closeBtn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+  border-color: var(--text-muted);
+}
+
+/* Modal Prev / Next Arrows */
+.navArrow {
+  position: absolute;
+  top: 96px;
+  background: rgba(15, 15, 15, 0.85);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s;
+  z-index: 5;
+}
+
+.navArrow:hover {
+  color: var(--accent);
+  border-color: var(--accent-dim);
+  background: rgba(212, 180, 131, 0.12);
+}
+
+.navPrev { left: 0.75rem; }
+.navNext { right: 0.75rem; }
 
 .modalImageWrapper {
-  background-color: #000;
-  padding: 2.25rem;
+  background-color: #050505;
+  padding: 1.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
   border-bottom: 1px solid var(--border-color);
-  min-height: 180px;
+  min-height: 220px;
   position: relative;
+}
+
+.modalImage {
+  width: 184px;
+  height: 184px;
+  object-fit: contain;
 }
 
 .zoomTrigger {
   position: absolute;
   bottom: 0.75rem;
   right: 0.75rem;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(12, 12, 12, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.15);
   color: var(--text-muted);
   width: 32px;
   height: 32px;
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
-  backdrop-filter: blur(4px);
-  opacity: 0.6;
+  transition: all 0.18s;
 }
 
 .zoomTrigger:hover {
   background: var(--accent);
   border-color: var(--accent);
   color: #000;
-  opacity: 1;
 }
 
-.zoomOverlay {
-  position: fixed;
-  inset: 0;
-  background-color: rgba(0, 0, 0, 0.98);
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: zoom-out;
-  animation: fadeOverlay 0.3s ease;
+.modalBody {
+  padding: 1.35rem 1.5rem;
 }
-
-.zoomedImage {
-  max-width: 95vw;
-  max-height: 95vh;
-  object-fit: contain;
-  cursor: default;
-  filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 1));
-  animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes scaleIn {
-  from { transform: scale(0.9); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
-
-.zoomClose {
-  position: absolute;
-  top: 1.5rem;
-  right: 1.5rem;
-  background: rgba(255,255,255,0.1);
-  border: 1px solid rgba(255,255,255,0.2);
-  color: #fff;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-  z-index: 210;
-}
-
-.zoomClose:hover {
-  background: var(--accent);
-  color: #000;
-}
-
-
-.modalImage {
-  width: 150px;
-  height: 150px;
-  object-fit: contain;
-  filter: drop-shadow(0 12px 20px rgba(0,0,0,0.5));
-}
-
-.modalBody { padding: 1.5rem; }
 
 .modalHeader {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
-  margin-bottom: 0.875rem;
+  margin-bottom: 0.75rem;
 }
 
 .modalName {
   font-family: var(--font-serif);
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .modalDesc {
   color: var(--text-muted);
-  font-size: 0.875rem;
-  line-height: 1.65;
-  margin-bottom: 1.25rem;
-  padding-bottom: 1.25rem;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  margin-bottom: 1.15rem;
+  padding-bottom: 1.15rem;
   border-bottom: 1px solid var(--border-color);
 }
 
-.modalMeta { display: flex; flex-direction: column; gap: 0.6rem; }
+.modalMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
 
 .metaItem {
   display: flex;
@@ -364,49 +404,104 @@
 
 .metaLabel {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 
 .metaValue {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 500;
   color: var(--text-main);
 }
 
-/* ── Ghost State ── */
-.ghostCard {
-  cursor: not-allowed;
-  opacity: 0.8;
-  filter: grayscale(0.5);
+/* ── Full Resolution Zoom Overlay ── */
+.zoomOverlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.96);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
 }
 
-.ghostCard:hover {
-  transform: none;
-  box-shadow: none;
-  border-color: var(--border-color);
+.zoomedImage {
+  max-width: 92vw;
+  max-height: 92vh;
+  object-fit: contain;
+  cursor: default;
+  transition: opacity 0.2s ease;
 }
 
-.ghostImage {
-  filter: blur(4px) brightness(0.4) drop-shadow(0 8px 16px rgba(0,0,0,0.5));
-}
-
-.ghostCard:hover .ghostImage {
-  transform: none;
-}
-
-.lockIcon {
+.zoomSpinner {
+  width: 36px;
+  height: 36px;
+  border: 2px solid rgba(212, 180, 131, 0.2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
   position: absolute;
-  font-size: 2rem;
-  z-index: 10;
-  text-shadow: 0 2px 8px rgba(0,0,0,0.8);
 }
 
-.ghostTag {
-  background-color: transparent;
-  color: var(--text-muted);
-  border: 1px dashed var(--border-color);
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
+.zoomClose {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  background: rgba(20, 20, 20, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s;
+  z-index: 210;
+}
+
+.zoomClose:hover {
+  background: var(--accent);
+  color: #000;
+}
+
+@media (max-width: 640px) {
+  .imageContainer {
+    height: 142px;
+    padding: 0.75rem 0.5rem;
+  }
+  .badgeImage {
+    width: 112px;
+    height: 112px;
+  }
+  .badgeInfo {
+    padding: 0.65rem 0.75rem;
+  }
+  .badgeName {
+    font-size: 0.82rem;
+    min-height: calc(0.82rem * 1.3 * 2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badgeCard,
+  .badgeImage,
+  .modal {
+    transition: none !important;
+    animation: none !important;
+  }
+  .badgeCard:hover {
+    transform: none !important;
+  }
+  .badgeCard:hover .badgeImage {
+    transform: none !important;
+  }
+}

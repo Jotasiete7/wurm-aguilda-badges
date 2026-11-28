@@ -8,7 +8,7 @@ export const runtime = 'edge';
 
 const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['400', '600', '700'],
   variable: '--font-inter',
   display: 'swap',
 });
@@ -18,11 +18,12 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ['400', '700'],
   variable: '--font-jetbrains',
   display: 'swap',
+  preload: false,
 });
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
-  weight: ['400', '600', '700'],
+  weight: ['600', '700'],
   style: ['normal', 'italic'],
   variable: '--font-playfair',
   display: 'swap',

@@ -3,12 +3,15 @@ import { handlers, consumeLastAuthDiagReason } from "@/auth";
 
 export const runtime = 'edge';
 
+const isDev = process.env.NODE_ENV === 'development';
+
 async function withDiagRedirect(req: NextRequest, handler: (r: NextRequest) => Promise<Response>) {
   consumeLastAuthDiagReason(); // clear stale state before handling
   const res = await handler(req);
   const diag = consumeLastAuthDiagReason();
 
-  if (diag && res.status >= 300 && res.status < 400) {
+  // Only expose diagnostic reason query parameter in local development
+  if (isDev && diag && res.status >= 300 && res.status < 400) {
     const location = res.headers.get("Location");
     if (location && location.includes("/auth-error")) {
       const url = new URL(location, req.url);
@@ -26,10 +29,7 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const iss = url.searchParams.get("iss");
 
-  // Discord rolled out RFC 9207 (`iss` query param on OAuth2 callbacks),
-  // while next-auth@5.0.0-beta.31 defaults Discord's issuer to "https://authjs.dev",
-  // causing oauth4webapi validateAuthResponse() to throw `unexpected "iss" parameter`.
-  // Verify `iss` is genuinely Discord's origin, then strip it before passing to Auth.js.
+  // Discord RFC 9207 compatibility for next-auth@5.0.0-beta.31
   if (
     url.pathname.endsWith("/callback/discord") &&
     iss &&

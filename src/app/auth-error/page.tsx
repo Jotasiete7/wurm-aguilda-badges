@@ -10,39 +10,42 @@ interface Props {
   searchParams: Promise<{ error?: string; reason?: string }>;
 }
 
+const isDev = process.env.NODE_ENV === 'development';
+
 const REASON_MESSAGES: Record<string, { pt: string; en: string }> = {
   missing_discord_secret: {
-    pt: 'A variável AUTH_DISCORD_SECRET não está definida nas variáveis de ambiente de Produção do Cloudflare Pages.',
-    en: 'The AUTH_DISCORD_SECRET variable is missing in Cloudflare Pages Production Environment Variables.',
+    pt: 'A variável AUTH_DISCORD_SECRET não está definida no ambiente local.',
+    en: 'The AUTH_DISCORD_SECRET variable is missing in the local environment.',
   },
   discord_invalid_client_secret: {
-    pt: 'O Discord recusou o AUTH_DISCORD_SECRET (401 invalid_client). O Client Secret no Cloudflare Pages está diferente do Secret atual no Discord Developer Portal.',
-    en: 'Discord rejected AUTH_DISCORD_SECRET (401 invalid_client). The secret in Cloudflare Pages does not match Discord Developer Portal.',
+    pt: 'O Discord recusou o AUTH_DISCORD_SECRET (401 invalid_client).',
+    en: 'Discord rejected AUTH_DISCORD_SECRET (401 invalid_client).',
   },
   discord_rate_limited_429: {
-    pt: 'O IP compartilhado da Cloudflare sofreu rate-limit temporário na API do Discord (HTTP 429). Aguarde 1 minuto e tente novamente.',
-    en: 'Cloudflare shared IP hit a temporary rate-limit on Discord API (HTTP 429). Wait 1 minute and try again.',
+    pt: 'Rate-limit temporário na API do Discord (HTTP 429). Aguarde 1 minuto e tente novamente.',
+    en: 'Temporary rate-limit on Discord API (HTTP 429). Wait 1 minute and try again.',
   },
   discord_cloudflare_blocked_403: {
-    pt: 'A proteção do Discord bloqueou a requisição de saída (HTTP 403). Tente novamente em instantes.',
-    en: 'Discord firewall blocked the outbound request (HTTP 403). Please try again shortly.',
+    pt: 'A requisição de saída recebeu HTTP 403. Tente novamente em instantes.',
+    en: 'Outbound request received HTTP 403. Please try again shortly.',
   },
   discord_invalid_grant_redirect_or_code: {
-    pt: 'Código OAuth expirado ou já utilizado (400 invalid_grant). Clique abaixo para iniciar um novo login limpo.',
-    en: 'OAuth code expired or already used (400 invalid_grant). Click below to start a fresh login.',
+    pt: 'Código OAuth expirado ou já utilizado (400 invalid_grant). Inicie um novo login.',
+    en: 'OAuth code expired or already used (400 invalid_grant). Start a fresh login.',
   },
   cookie_state_mismatch: {
-    pt: 'O cookie de segurança da sessão expirou ou foi bloqueado pelo navegador. Clique abaixo para tentar novamente.',
-    en: 'The session state cookie expired or was blocked by the browser. Click below to try again.',
+    pt: 'O cookie de estado da sessão expirou. Clique abaixo para tentar novamente.',
+    en: 'The session state cookie expired. Click below to try again.',
   },
 };
 
 export default async function AuthErrorPage({ searchParams }: Props) {
   const params = await searchParams;
   const errorCode = params?.error || 'Configuration';
-  const reasonCode = params?.reason || '';
+  const reasonCode = isDev ? (params?.reason || '') : '';
   const isAccessDenied = errorCode === 'AccessDenied';
-  const specificDiag = reasonCode ? REASON_MESSAGES[reasonCode] : null;
+  const specificDiag = isDev && reasonCode ? REASON_MESSAGES[reasonCode] : null;
+  const eyebrowLabel = isAccessDenied ? 'ACCESS_DENIED' : (isDev && reasonCode ? reasonCode : 'AUTH_ERROR');
 
   return (
     <div>
@@ -53,7 +56,7 @@ export default async function AuthErrorPage({ searchParams }: Props) {
             <ShieldAlert size={26} />
           </div>
 
-          <p className={styles.eyebrow}>// {reasonCode || errorCode}</p>
+          <p className={styles.eyebrow}>// {eyebrowLabel}</p>
 
           <h1 className={styles.title}>
             {isAccessDenied ? (
@@ -73,8 +76,8 @@ export default async function AuthErrorPage({ searchParams }: Props) {
               <T en={specificDiag.en} pt={specificDiag.pt} />
             ) : (
               <T
-                en="We couldn't complete the OAuth handshake with Discord. This usually happens if the login session expired, if you clicked twice, or if the server's Discord OAuth secret needs updating."
-                pt="Não foi possível concluir a validação OAuth com o Discord. Isso costuma ocorrer se o tempo da janela expirou, em cliques duplos, ou caso a chave OAuth do servidor precise ser sincronizada."
+                en="We couldn't complete the sign-in session with Discord. Your browser session may have expired or been interrupted. Click below to try again."
+                pt="Não foi possível concluir a sessão de entrada com o Discord. A janela de autorização pode ter expirado ou sido interrompida. Clique abaixo para tentar novamente."
               />
             )}
           </p>
@@ -101,26 +104,13 @@ export default async function AuthErrorPage({ searchParams }: Props) {
             </div>
           </div>
 
-          {!isAccessDenied && (
+          {isDev && !isAccessDenied && (
             <details className={styles.adminDetails}>
               <summary className={styles.adminSummary}>
-                <T en="⚙ Diagnostic Checklist (Guild Admins)" pt="⚙ Diagnóstico Técnico (Admins da Guilda)" />
+                ⚙ Diagnóstico Local (Dev Only)
               </summary>
               <div className={styles.adminBox}>
-                <T
-                  en={
-                    <>
-                      1. In <strong>Cloudflare Pages → Settings → Environment Variables</strong>, verify that <code>AUTH_DISCORD_ID</code> and <code>AUTH_DISCORD_SECRET</code> match the current Client Secret in the Discord Developer Portal (App ID <code>1498416167298269244</code>), then trigger a redeploy.<br />
-                      2. Confirm the OAuth2 Redirect URI includes <code>https://wurm-aguilda-badges.pages.dev/api/auth/callback/discord</code>.
-                    </>
-                  }
-                  pt={
-                    <>
-                      1. No painel <strong>Cloudflare Pages → Settings → Environment Variables</strong>, confira se <code>AUTH_DISCORD_SECRET</code> coincide com o Client Secret atual no Discord Developer Portal (App ID <code>1498416167298269244</code>) e faça um redeploy.<br />
-                      2. Confirme se em OAuth2 Redirects consta <code>https://wurm-aguilda-badges.pages.dev/api/auth/callback/discord</code>.
-                    </>
-                  }
-                />
+                Verifique as variáveis OAuth locais em <code>.env.local</code> ou use o botão de teste local na Home.
               </div>
             </details>
           )}
