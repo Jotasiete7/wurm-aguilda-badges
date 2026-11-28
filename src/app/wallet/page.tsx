@@ -14,6 +14,18 @@ const DEPRECATED_DUPLICATE_BADGE_ID = '2145286c-dc38-4f65-9ee7-f7760ba873f0';
 const WINERY_GALA_BADGE_ID = '868d1d87-47c1-464d-9a2b-1f0b69cea25c';
 const WINERY_GALA_2026_IMAGE = 'https://i.postimg.cc/SxtxTjvZ/image.png';
 
+const RETROSPECTIVA_2026_BADGE = {
+  id: 'c0262026-a71d-4e9b-9c26-2026feedbabe',
+  name: 'Retrospectiva 2026 — Quem Viveu, Viu!',
+  description:
+    'Do Sabonete na bigorna à Lua de Jackal; dos Pomos de Ouro ao brinde da Winery Gala.\n\nCada canto deste brasão guarda um capítulo de 2026. Amplie a relíquia e veja quantas memórias você consegue reconhecer. Quem viveu, viu!',
+  image_url: 'https://i.postimg.cc/DZ46JWtt/image.png',
+  category: 'Evento',
+  rarity: 'Lendaria',
+  max_supply: null,
+};
+const RETROSPECTIVA_2026_CODE = 'RETROSPECTIVAGUILDA2026VIVEMOS';
+
 function normalizeBadgeOverrides(b: any) {
   if (b.id === WINERY_GALA_BADGE_ID) {
     return {
@@ -78,6 +90,23 @@ export default async function WalletPage() {
           .update({ code: 'WINERYGALA2026SHOWDEVINHOS' })
           .eq('code', 'WINERYGALA2027SHOWDEVINHOS'),
       ]);
+    }
+
+    // Auto-seed Retrospectiva 2026 badge & code if not yet in Supabase
+    if (!(badgesRaw || []).some((b: any) => b.id === RETROSPECTIVA_2026_BADGE.id)) {
+      await db.from('badges').upsert(RETROSPECTIVA_2026_BADGE, { onConflict: 'id' });
+      await db.from('codes').upsert(
+        {
+          id: 'c0de2026-a71d-4e9b-9c26-2026feedbabe',
+          code: RETROSPECTIVA_2026_CODE,
+          badge_id: RETROSPECTIVA_2026_BADGE.id,
+          max_uses: null,
+          expires_at: null,
+          note: 'Retrospectiva Oficial A Guilda 2026',
+        },
+        { onConflict: 'code' }
+      );
+      badgesRaw?.push(RETROSPECTIVA_2026_BADGE);
     }
 
     const cleanBadgesRaw = (badgesRaw || [])

@@ -14,6 +14,34 @@ UPDATE public.codes
 SET code = 'WINERYGALA2026SHOWDEVINHOS'
 WHERE code = 'WINERYGALA2027SHOWDEVINHOS';
 
+INSERT INTO public.badges (id, name, description, image_url, category, rarity, max_supply)
+VALUES (
+  'c0262026-a71d-4e9b-9c26-2026feedbabe',
+  'Retrospectiva 2026 — Quem Viveu, Viu!',
+  E'Do Sabonete na bigorna à Lua de Jackal; dos Pomos de Ouro ao brinde da Winery Gala.\n\nCada canto deste brasão guarda um capítulo de 2026. Amplie a relíquia e veja quantas memórias você consegue reconhecer. Quem viveu, viu!',
+  'https://i.postimg.cc/DZ46JWtt/image.png',
+  'Evento',
+  'Lendaria',
+  NULL
+)
+ON CONFLICT (id) DO UPDATE SET
+  name = EXCLUDED.name,
+  description = EXCLUDED.description,
+  image_url = EXCLUDED.image_url,
+  category = EXCLUDED.category,
+  rarity = EXCLUDED.rarity;
+
+INSERT INTO public.codes (id, code, badge_id, max_uses, expires_at, note)
+VALUES (
+  'c0de2026-a71d-4e9b-9c26-2026feedbabe',
+  'RETROSPECTIVAGUILDA2026VIVEMOS',
+  'c0262026-a71d-4e9b-9c26-2026feedbabe',
+  NULL,
+  NULL,
+  'Retrospectiva Oficial A Guilda 2026'
+)
+ON CONFLICT (code) DO NOTHING;
+
 -- 1. Performance Indexes
 CREATE INDEX IF NOT EXISTS idx_user_badges_badge_date
   ON public.user_badges (badge_id, date_earned ASC, id ASC);
