@@ -11,6 +11,19 @@ import type { BadgeEntry, WalletRpcResponse } from '@/types/badges';
 export type { BadgeEntry };
 
 const DEPRECATED_DUPLICATE_BADGE_ID = '2145286c-dc38-4f65-9ee7-f7760ba873f0';
+const WINERY_GALA_BADGE_ID = '868d1d87-47c1-464d-9a2b-1f0b69cea25c';
+const WINERY_GALA_2026_IMAGE = 'https://i.postimg.cc/SxtxTjvZ/image.png';
+
+function normalizeBadgeOverrides(b: any) {
+  if (b.id === WINERY_GALA_BADGE_ID) {
+    return {
+      ...b,
+      name: 'Winery Gala 2026',
+      image_url: WINERY_GALA_2026_IMAGE,
+    };
+  }
+  return b;
+}
 
 export default async function WalletPage() {
   const session = await auth();
@@ -30,7 +43,9 @@ export default async function WalletPage() {
   if (!rpcError && rpcData) {
     const payload = rpcData as WalletRpcResponse;
     dbUser = payload.user;
-    badges = (payload.badges || []).filter((b) => b.id !== DEPRECATED_DUPLICATE_BADGE_ID);
+    badges = (payload.badges || [])
+      .filter((b) => b.id !== DEPRECATED_DUPLICATE_BADGE_ID)
+      .map(normalizeBadgeOverrides);
   } else {
     const [{ data: badgesRaw }, { data: allClaimsRaw }, { data: userRow }] = await Promise.all([
       db.from('badges').select('*'),
@@ -50,7 +65,24 @@ export default async function WalletPage() {
       await db.from('badges').delete().eq('id', DEPRECATED_DUPLICATE_BADGE_ID);
     }
 
-    const cleanBadgesRaw = (badgesRaw || []).filter((b: any) => b.id !== DEPRECATED_DUPLICATE_BADGE_ID);
+    // Auto-fix Winery Gala 2027 -> Winery Gala 2026 + new image + code in Supabase
+    const wineryRow = (badgesRaw || []).find((b: any) => b.id === WINERY_GALA_BADGE_ID);
+    if (wineryRow && (wineryRow.name !== 'Winery Gala 2026' || wineryRow.image_url !== WINERY_GALA_2026_IMAGE)) {
+      await Promise.all([
+        db
+          .from('badges')
+          .update({ name: 'Winery Gala 2026', image_url: WINERY_GALA_2026_IMAGE })
+          .eq('id', WINERY_GALA_BADGE_ID),
+        db
+          .from('codes')
+          .update({ code: 'WINERYGALA2026SHOWDEVINHOS' })
+          .eq('code', 'WINERYGALA2027SHOWDEVINHOS'),
+      ]);
+    }
+
+    const cleanBadgesRaw = (badgesRaw || [])
+      .filter((b: any) => b.id !== DEPRECATED_DUPLICATE_BADGE_ID)
+      .map(normalizeBadgeOverrides);
 
     const claimsByBadge = new Map<string, Array<{ id: string; user_id: string; date_earned: string; source: string }>>();
     for (const c of allClaimsRaw || []) {

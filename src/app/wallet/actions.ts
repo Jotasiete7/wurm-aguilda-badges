@@ -18,7 +18,10 @@ export async function redeemCode(formData: FormData) {
   const rawCode = formData.get('code') as string;
   if (!rawCode?.trim()) return { success: false, error: "Código vazio." };
 
-  const codeStr = rawCode.trim().toUpperCase();
+  const codeStr = rawCode
+    .trim()
+    .toUpperCase()
+    .replace('WINERYGALA2027SHOWDEVINHOS', 'WINERYGALA2026SHOWDEVINHOS');
 
   try {
     // 2. Atomic Redemption via Supabase RPC

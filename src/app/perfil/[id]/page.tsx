@@ -40,7 +40,13 @@ export default async function PublicProfilePage({ params }: Props) {
       db.from('user_badges').select('id, user_id, badge_id, date_earned, source'),
     ]);
 
-    const cleanBadgesRaw = (badgesRaw || []).filter((b: any) => b.id !== '2145286c-dc38-4f65-9ee7-f7760ba873f0');
+    const cleanBadgesRaw = (badgesRaw || [])
+      .filter((b: any) => b.id !== '2145286c-dc38-4f65-9ee7-f7760ba873f0')
+      .map((b: any) =>
+        b.id === '868d1d87-47c1-464d-9a2b-1f0b69cea25c'
+          ? { ...b, name: 'Winery Gala 2026', image_url: 'https://i.postimg.cc/SxtxTjvZ/image.png' }
+          : b
+      );
     user = userRow;
     total = cleanBadgesRaw.length;
 
